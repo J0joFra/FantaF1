@@ -42,40 +42,21 @@ function StartGantry({ litCount, lightsOut }) {
   );
 }
 
-function FinalLogo() {
-  return (
-    <div className="flex flex-col items-center gap-3">
-      <img
-        src="/icons/icon-512.png"
-        alt="GridUP"
-        width={104}
-        height={104}
-        className="rounded-[26px] shadow-2xl"
-        style={{ width: 104, height: 104 }}
-      />
-      <p className="font-heading font-black text-white text-2xl tracking-widest">GridUP</p>
-      <p className="text-white/75 font-body text-xs tracking-[0.28em]">www.formula-rossa.it</p>
-    </div>
-  );
-}
-
 export default function SplashScreen({ onDone }) {
   const [litCount, setLitCount] = useState(0);
   const [lightsOut, setLightsOut] = useState(false);
-  const [phase, setPhase] = useState("lights"); // lights | logo
 
   useEffect(() => {
+    /* Breve: è un saluto, non un'attesa. Le cinque luci si accendono in meno
+       di un secondo, si spengono e si entra. Intanto la Panoramica sotto sta
+       già caricando i dati. Prima durava 4,4 secondi a ogni apertura, con un
+       secondo logo dopo le luci, e l'app sembrava lenta. */
     const timers = [];
-    // Light up the 5 columns one by one
-    [420, 760, 1100, 1440, 1780].forEach((ms, i) => {
+    [120, 260, 400, 540, 680].forEach((ms, i) => {
       timers.push(setTimeout(() => setLitCount(i + 1), ms));
     });
-    // Dramatic "lights out" beat
-    timers.push(setTimeout(() => setLightsOut(true), 2500));
-    // Reveal logo
-    timers.push(setTimeout(() => setPhase("logo"), 2750));
-    // Finish
-    timers.push(setTimeout(onDone, 4400));
+    timers.push(setTimeout(() => setLightsOut(true), 1000));
+    timers.push(setTimeout(onDone, 1350));
     return () => timers.forEach(clearTimeout);
   }, [onDone]);
 
@@ -85,50 +66,35 @@ export default function SplashScreen({ onDone }) {
         key="splash"
         initial={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.3 }}
         className="fixed inset-0 z-[9999] app-column overflow-hidden flex items-center justify-center"
-        style={{ background: "radial-gradient(120% 90% at 50% 30%, #16161f 0%, #0b0b11 60%, #07070b 100%)" }}
+        style={{ background: "linear-gradient(180deg, #E8002D 0%, #B80024 100%)" }}
       >
         {/* subtle track-line accents in the background */}
         <div className="absolute inset-0 pointer-events-none opacity-[0.05]"
              style={{ backgroundImage: "repeating-linear-gradient(180deg, #fff 0 1px, transparent 1px 46px)" }} />
 
-        <AnimatePresence mode="wait">
-          {phase === "lights" ? (
-            <motion.div
-              key="lights"
-              className="flex flex-col items-center gap-6"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.4 }}
-            >
-              <StartGantry litCount={litCount} lightsOut={lightsOut} />
-              <motion.p
-                className="font-body font-semibold text-[12px] tracking-[0.3em] uppercase"
-                style={{
-                  color: lightsOut ? "#ff4d63" : "rgba(255,255,255,0.85)",
-                  textShadow: lightsOut
-                    ? "0 0 14px rgba(255,42,72,0.8)"
-                    : "0 1px 8px rgba(0,0,0,0.6)",
-                }}
-                animate={{ opacity: lightsOut ? [0.7, 1, 0.7] : [0.75, 1, 0.75] }}
-                transition={{ duration: 1.2, repeat: Infinity }}
-              >
-                {lightsOut ? "Lights out" : "www.formula-rossa.it"}
-              </motion.p>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="logo"
-              initial={{ opacity: 0, scale: 0.7 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ type: "spring", stiffness: 220, damping: 18 }}
-            >
-              <FinalLogo />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <motion.div
+          key="lights"
+          className="flex flex-col items-center gap-6"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.96 }}
+          transition={{ duration: 0.4 }}
+        >
+          <StartGantry litCount={litCount} lightsOut={lightsOut} />
+          <motion.p
+            className="font-body font-semibold text-[12px] tracking-[0.3em] uppercase"
+            style={{
+              color: "#ffffff",
+              textShadow: "0 1px 8px rgba(0,0,0,0.35)",
+            }}
+            animate={{ opacity: lightsOut ? [0.7, 1, 0.7] : [0.75, 1, 0.75] }}
+            transition={{ duration: 1.2, repeat: Infinity }}
+          >
+            {lightsOut ? "Lights out" : "GridUp"}
+          </motion.p>
+        </motion.div>
       </motion.div>
     </AnimatePresence>
   );

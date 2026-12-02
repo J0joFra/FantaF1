@@ -35,7 +35,13 @@ export default function AppLayout() {
   // ── Pull-to-refresh ────────────────────────────────────────────────────────
   // Trascinando giù dall'inizio della pagina si ricaricano i dati (classifiche,
   // calendario, news…). Si attiva solo quando si è già in cima allo scroll.
-  const mainRef = useRef(null);
+  //
+  // A scorrere è la pagina intera, non <main>: <main> cresce con il contenuto
+  // e il suo scrollTop resta sempre 0. Per questo la posizione si legge dal
+  // documento. E <main> non deve avere overscroll-behavior «contain»: su un
+  // elemento che non scorre blocca lo scroll al tocco invece di passarlo alla
+  // pagina — era il motivo per cui sul telefono non si scorreva più.
+  const pageTop = () => (document.scrollingElement || document.documentElement).scrollTop;
   const startY = useRef(0);
   const tracking = useRef(false);
   const [pull, setPull] = useState(0);
@@ -43,14 +49,12 @@ export default function AppLayout() {
 
   const onTouchStart = (e) => {
     if (refreshing) return;
-    const el = mainRef.current;
-    tracking.current = !!el && el.scrollTop <= 0;
+    tracking.current = pageTop() <= 0;
     if (tracking.current) startY.current = e.touches[0].clientY;
   };
   const onTouchMove = (e) => {
     if (!tracking.current || refreshing) return;
-    const el = mainRef.current;
-    if (el && el.scrollTop > 0) { tracking.current = false; setPull(0); return; }
+    if (pageTop() > 0) { tracking.current = false; setPull(0); return; }
     const dy = e.touches[0].clientY - startY.current;
     setPull(dy > 0 ? Math.min(dy * 0.5, 90) : 0); // elastic resistance
   };
@@ -88,12 +92,10 @@ export default function AppLayout() {
     <div className="min-h-screen bg-background flex flex-col app-column overflow-x-hidden">
       <OfflineBanner />
       <main
-        ref={mainRef}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
-        className="relative flex-1 overflow-y-auto overflow-x-hidden pb-nav"
-        style={{ overscrollBehaviorY: "contain" }}
+        className="relative flex-1 overflow-x-hidden pb-nav"
       >
         {/* Pull-to-refresh indicator */}
         {pull > 0 && (
@@ -109,7 +111,9 @@ export default function AppLayout() {
         )}
         <div
           style={{
-            transform: `translateY(${pull}px)`,
+            // Solo mentre si trascina: anche un translateY(0) farebbe da
+            // riferimento ai position:fixed delle pagine (finestre, mappa).
+            transform: pull ? `translateY(${pull}px)` : "none",
             transition: tracking.current ? "none" : "transform 0.2s ease-out",
           }}
         >
