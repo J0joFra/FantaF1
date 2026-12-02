@@ -79,6 +79,11 @@
 @layer base {
   * { @apply border-border outline-ring/50; box-sizing: border-box; }
 
+  /* Il «contain» va sulla pagina, che è quella che scorre: toglie il bagliore
+     di fine scroll di Android e il ricarica-pagina del browser, che sul web
+     partirebbe insieme al nostro pull-to-refresh. */
+  html { overscroll-behavior-y: contain; }
+
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);

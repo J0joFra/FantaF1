@@ -15,28 +15,30 @@
     <title>GridUp</title>
     <style>
       /* Schermata di avvio mostrata fino al mount di React (poi rimossa) */
+      /* Stesso rosso della splash nativa di Android: chi apre l'app vede un
+         unico schermo rosso con il logo, non una pagina web bianca che carica. */
       #app-loader {
         position: fixed; inset: 0; z-index: 9999;
         display: flex; align-items: center; justify-content: center;
-        background: #ffffff;
+        background: linear-gradient(180deg, #E8002D 0%, #B80024 100%);
       }
       #app-loader .al-card {
         display: flex; flex-direction: column; align-items: center; gap: 22px;
       }
       #app-loader .al-icon {
         width: 104px; height: 104px; border-radius: 24px;
-        box-shadow: 0 14px 34px rgba(232, 0, 45, 0.28);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
         animation: al-pulse 1.4s ease-in-out infinite;
       }
       #app-loader .al-spin {
         width: 32px; height: 32px; border-radius: 50%;
-        border: 3px solid rgba(232, 0, 45, 0.18);
-        border-top-color: #E8002D;
+        border: 3px solid rgba(255, 255, 255, 0.25);
+        border-top-color: #ffffff;
         animation: al-rot 0.8s linear infinite;
       }
       #app-loader .al-name {
         font: 800 22px/1 "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        letter-spacing: 0.5px; color: #1a1a1e;
+        letter-spacing: 0.5px; color: #ffffff;
       }
       @keyframes al-rot { to { transform: rotate(360deg); } }
       @keyframes al-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
