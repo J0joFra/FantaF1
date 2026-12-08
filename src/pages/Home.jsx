@@ -9,6 +9,7 @@ import {
   getNextRace,
   getLastRaceDate,
   getAllSeasonRaces,
+  getConstructorStandings,
 } from "@/lib/supabaseData";
 import {
   getTeamColor,
@@ -316,6 +317,70 @@ function DriverRow({ driver, leader, index, onOpen, fav, onToggleFav }) {
 }
 
 // ── "Pilota del cuore" card ───────────────────────────────────────────────────
+// ── Fine stagione: il campione e il conto alla rovescia alla prossima ────────
+// A stagione chiusa «calcola i punti per vincere» non ha più senso e il conto
+// alla rovescia non ha una gara verso cui contare. Al loro posto: il campione
+// piloti, il margine sul secondo, il campione costruttori e, se il calendario
+// nuovo è già nel database, il conto alla rovescia alla prima gara.
+function SeasonWrapCard({ season, champion, runnerUp, constructor, opener, t }) {
+  if (!champion) return null;
+  const color = getTeamColor(champion.team);
+  const gap = runnerUp ? Math.round(champion.points - runnerUp.points) : null;
+  const nextYear = opener?.year ?? (season ? season + 1 : null);
+  const openerFlag = opener
+    ? raceFlagUrl({ country_id: opener.country_id, official_name: opener.official_name, name: opener.name }, "h80")
+    : null;
+  return (
+    <div className="dark-card overflow-hidden">
+      <div className="px-4 pt-4 pb-3 relative">
+        <div className="absolute -right-6 -top-6 w-28 h-28 rounded-full opacity-25 blur-2xl" style={{ background: "#f5c542" }} />
+        <p className="flex items-center gap-1.5 text-[11px] font-heading font-black uppercase tracking-[0.2em]" style={{ color: "#f5c542" }}>
+          <Trophy className="w-3.5 h-3.5" /> {t("champ_title", { year: season })}
+        </p>
+        <div className="flex items-center gap-3 mt-2">
+          <span className="w-1.5 self-stretch rounded-full shrink-0" style={{ background: color }} />
+          <div className="min-w-0">
+            <p className="font-heading font-black text-2xl leading-tight truncate">{champion.driver_name}</p>
+            <p className="text-xs font-body opacity-70 truncate">{champion.team}</p>
+          </div>
+        </div>
+        <p className="text-xs font-body opacity-85 mt-2">
+          {gap != null
+            ? t("champ_margin", { pts: Math.round(champion.points), gap, name: runnerUp.driver_name })
+            : `${Math.round(champion.points)} ${t("pts")}`}
+        </p>
+        {constructor && (
+          <p className="text-xs font-body mt-1.5 flex items-center gap-1.5">
+            <span className="opacity-60">{t("champ_constructors")}:</span>
+            <span className="font-semibold">{constructor.team_name}</span>
+            <span className="opacity-60">· {Math.round(constructor.points)} {t("pts")}</span>
+          </p>
+        )}
+      </div>
+      <div className="border-t border-white/10 px-4 py-3 bg-white/5">
+        {opener ? (
+          <div className="flex items-center gap-3">
+            {openerFlag
+              ? <img src={openerFlag} alt="" className="h-8 w-auto rounded-md shrink-0" onError={e => { e.target.style.display = "none"; }} />
+              : <span className="text-xl">🏁</span>}
+            <div className="min-w-0">
+              <p className="text-[10px] font-heading font-black uppercase tracking-widest opacity-70">
+                {t("champ_nextSeason", { year: nextYear })}
+              </p>
+              <GpCountdown targetDate={opener.startIso} compact />
+              <p className="text-[9px] font-body uppercase tracking-widest opacity-60">{t("champ_toFirstRace")}</p>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs font-body opacity-75 leading-snug">
+            🏁 {t("champ_calendarSoon", { year: nextYear })}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function FavouriteCard({ driver, leader, lastResult, raceIso, gpName, onOpen, t }) {
   const color = getTeamColor(driver.team);
   const gap = (leader?.points ?? driver.points) - driver.points;
@@ -404,6 +469,9 @@ export default function Home() {
   const { data: nextRace } = useQuery({
     queryKey: ["nextRace"], queryFn: () => getNextRace(), staleTime: 5 * 60 * 1000,
   });
+  const { data: constructorStandings = [] } = useQuery({
+    queryKey: ["constructorStandings"], queryFn: getConstructorStandings, staleTime: 5 * 60 * 1000,
+  });
   const { data: upcomingRaces = [] } = useQuery({
     queryKey: ["upcomingRaces"], queryFn: () => getUpcomingRaces(4), staleTime: 60 * 60 * 1000,
   });
@@ -438,6 +506,8 @@ export default function Home() {
   if (err) return <ErrorScreen onRetry={refetch} />;
 
   const leader         = drivers[0];
+  // Stagione chiusa: tutte le gare in calendario sono state corse.
+  const seasonOver = !!config && config.total_races > 0 && config.races_completed > 0 && config.races_remaining === 0;
   const maxAvailable   = calculateMaxAvailablePoints(config);
   const visibleDrivers = showAllDrivers ? drivers : drivers.slice(0, 5);
 
@@ -487,6 +557,18 @@ export default function Home() {
 
       <div className="px-4 py-5 space-y-4">
 
+        {/* ── FINE STAGIONE: campione + conto alla rovescia alla prossima ── */}
+        {seasonOver ? (
+          <SeasonWrapCard
+            season={config.season}
+            champion={drivers[0]}
+            runnerUp={drivers[1]}
+            constructor={constructorStandings[0]}
+            opener={nextRace?.nextSeason ? nextRace : null}
+            t={t}
+          />
+        ) : (
+          <>
         {/* ── INTRO + PROSSIMA GARA ── */}
         <div className="app-card p-4">
           <p className="text-xs text-muted-foreground font-body leading-snug mb-3">
@@ -524,6 +606,8 @@ export default function Home() {
             </div>
           )}
         </div>
+          </>
+        )}
 
         {/* ── PILOTA DEL CUORE ── */}
         {favDriver && (
