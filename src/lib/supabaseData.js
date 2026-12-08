@@ -886,3 +886,47 @@ async function fetchCityMap(rows) {
   (data || []).forEach(c => { map[c.id] = c.place_name; });
   return map;
 }
+
+// ─── PIAZZAMENTI DI UN PILOTA NELLA STAGIONE ─────────────────────────────────
+// Una riga per ogni gara già corsa: posizione d'arrivo oppure lo stato
+// (DNF ritirato, DNS non partito, DSQ squalificato, NC non classificato) con il
+// motivo del ritiro. `result` è null se il pilota a quella gara non c'era.
+export async function getDriverSeasonResults(driverId, season) {
+  if (!driverId) return [];
+  const st = await getSeasonRaceStatus(season);
+  const races = st.races.filter(r => r.done);
+  if (!races.length) return [];
+
+  const gpIds = [...new Set(races.map(r => r.grand_prix_id).filter(Boolean))];
+  const [{ data: rows, error }, { data: gps }] = await Promise.all([
+    supabase.from('race_data')
+      .select('race_id, position_number, position_text, race_reason_retired, race_points')
+      .eq('type', 'RACE_RESULT').eq('driver_id', driverId)
+      .in('race_id', races.map(r => r.id)),
+    supabase.from('grand_prix').select('id, name, country_id').in('id', gpIds),
+  ]);
+  throwIfError(error, 'Driver season results');
+
+  const byRace = Object.fromEntries((rows || []).map(r => [r.race_id, r]));
+  const gpMap = Object.fromEntries((gps || []).map(g => [g.id, g]));
+  return races.map(r => {
+    const x = byRace[r.id];
+    const gp = gpMap[r.grand_prix_id] || {};
+    const text = (x?.position_text || '').toUpperCase();
+    return {
+      raceId: r.id,
+      round: r.round,
+      date: r.date,
+      name: gp.name || r.official_name || '',
+      official_name: r.official_name || '',
+      country_id: gp.country_id || null,
+      result: x ? {
+        pos: x.position_number ?? null,
+        // Lo stato vale solo se non c'è una posizione numerica.
+        status: x.position_number == null ? (text || 'DNF') : null,
+        reason: x.race_reason_retired || null,
+        points: x.race_points != null ? Number(x.race_points) : 0,
+      } : null,
+    };
+  });
+}
