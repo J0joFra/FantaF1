@@ -10,21 +10,34 @@ function currentYear() {
   return new Date().getFullYear();
 }
 
-/* La stagione da mostrare: l'ultimo anno che ha gare nel calendario, senza
-   andare oltre l'anno in corso. Non basta l'anno del calendario: a gennaio
-   il calendario della nuova stagione spesso non è ancora nel database, e
-   cercando le gare del nuovo anno la Panoramica resterebbe vuota fino a
-   marzo. Così, finché il nuovo calendario non arriva, resta la stagione
-   appena finita (con il campione); appena arriva, si passa da sola alla
-   nuova. Calcolata una volta per avvio. */
+/* La stagione da mostrare: l'ultima, fino all'anno in corso, in cui si è già
+   corsa almeno una gara. Non basta l'anno del calendario, e non basta che il
+   calendario ci sia:
+   - a gennaio il calendario nuovo spesso non è ancora nel database, e cercando
+     le gare del nuovo anno la Panoramica resterebbe vuota fino a marzo;
+   - quando invece c'è (update_db carica anche quello della stagione dopo),
+     passare al nuovo anno prima della prima gara mescolerebbe la classifica
+     dell'anno prima con 24 gare ancora da correre: «punti per vincere» e
+     mosaico calcolati su dati che non c'entrano, e la pagina dei campioni
+     sparirebbe a gennaio.
+   Così campioni e conto alla rovescia restano fino ai primi risultati della
+   stagione nuova, poi si passa da soli. Se nessuna stagione ha risultati (un
+   database appena creato) vale l'ultimo anno con un calendario. Calcolata una
+   volta per avvio. */
 let activeSeasonPromise = null;
 function activeSeason() {
   if (!activeSeasonPromise) {
-    activeSeasonPromise = supabase
-      .from('race').select('year').lte('year', currentYear())
-      .order('year', { ascending: false }).limit(1)
-      .then(({ data }) => data?.[0]?.year ?? currentYear())
-      .catch(() => { activeSeasonPromise = null; return currentYear(); });
+    activeSeasonPromise = (async () => {
+      const { data: withResults } = await supabase
+        .from('race_calendar_with_results').select('year')
+        .eq('has_results', true).lte('year', currentYear())
+        .order('year', { ascending: false }).limit(1);
+      if (withResults?.[0]?.year) return withResults[0].year;
+      const { data: anyRace } = await supabase
+        .from('race').select('year').lte('year', currentYear())
+        .order('year', { ascending: false }).limit(1);
+      return anyRace?.[0]?.year ?? currentYear();
+    })().catch(() => { activeSeasonPromise = null; return currentYear(); });
   }
   return activeSeasonPromise;
 }
