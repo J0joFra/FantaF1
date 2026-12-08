@@ -9,13 +9,33 @@ function currentYear() {
   return new Date().getFullYear();
 }
 
+/* La stagione da mostrare: l'ultimo anno che ha gare nel calendario, senza
+   andare oltre l'anno in corso. Non basta l'anno del calendario: a gennaio
+   il calendario della nuova stagione spesso non è ancora nel database, e
+   cercando le gare del nuovo anno la Panoramica resterebbe vuota fino a
+   marzo. Così, finché il nuovo calendario non arriva, resta la stagione
+   appena finita (con il campione); appena arriva, si passa da sola alla
+   nuova. Calcolata una volta per avvio. */
+let activeSeasonPromise = null;
+function activeSeason() {
+  if (!activeSeasonPromise) {
+    activeSeasonPromise = supabase
+      .from('race').select('year').lte('year', currentYear())
+      .order('year', { ascending: false }).limit(1)
+      .then(({ data }) => data?.[0]?.year ?? currentYear())
+      .catch(() => { activeSeasonPromise = null; return currentYear(); });
+  }
+  return activeSeasonPromise;
+}
+
 // ─── SEASON PROGRESS (results-driven) ────────────────────────────────────────
 // Source of truth for "which race is done": a race is completed when it has
 // RACE_RESULT rows — NOT when its calendar date has passed. The dataset can
 // carry results slightly ahead of the calendar dates, which made date-based
 // logic look "one race behind" (wrong last race, next race and GP counts).
 // Everything season-related derives from this so it all stays consistent.
-export async function getSeasonRaceStatus(season = currentYear()) {
+export async function getSeasonRaceStatus(season) {
+  season = season ?? await activeSeason();
   const { data: races, error } = await supabase
     .from('race')
     .select('id, round, date, time, official_name, grand_prix_id, circuit_id, sprint_race_date, year')
@@ -91,7 +111,7 @@ export async function getDriverStandings() {
 
   throwIfError(stErr, 'Driver standings');
 
-  const year = standings?.[0]?.year ?? currentYear();
+  const year = standings?.[0]?.year ?? await activeSeason();
 
   const [
     { data: entrants },
@@ -166,7 +186,8 @@ export async function getDriverStandings() {
 }
 
 // ─── ALL SEASON RACES (calendar) ─────────────────────────────────────────────
-export async function getAllSeasonRaces(season = currentYear()) {
+export async function getAllSeasonRaces(season) {
+  season = season ?? await activeSeason();
   const today = new Date().toISOString().slice(0, 10);
   const { data, error } = await supabase
     .from('race')
@@ -196,7 +217,8 @@ export async function getLastRaceDate() {
 
 // ─── DRIVER SEASON STATS (per-race aggregation) ──────────────────────────────
 // Aggregates the current season's race_data into per-driver stats keyed by driver_id.
-export async function getDriverSeasonStats(season = currentYear()) {
+export async function getDriverSeasonStats(season) {
+  season = season ?? await activeSeason();
   const { data: races, error: rErr } = await supabase
     .from('race')
     .select('id')
@@ -325,7 +347,8 @@ export async function getConstructorStandings() {
 }
 
 // ─── CONSTRUCTOR SEASON STATS (per-race aggregation) ─────────────────────────
-export async function getConstructorSeasonStats(season = currentYear()) {
+export async function getConstructorSeasonStats(season) {
+  season = season ?? await activeSeason();
   const { data: races, error: rErr } = await supabase
     .from('race').select('id').eq('year', season);
   if (rErr) throw new Error(`Constructor stats (races): ${rErr.message}`);
@@ -446,8 +469,20 @@ export async function getSeasonConfig() {
 // Returns the ISO start (for the countdown) + flag/city info.
 export async function getNextRace() {
   const st = await getSeasonRaceStatus();
-  const r = st.nextRace || st.lastDone || st.races[st.races.length - 1];
-  if (!r) return null;
+  let r = st.nextRace;
+  let nextSeason = false;
+  if (!r) {
+    // Stagione finita: il conto alla rovescia va alla prima gara della
+    // stagione dopo, se il calendario è già nel database. Altrimenti niente:
+    // prima si tornava all'ultima gara corsa e il conto restava a 00:00:00:00.
+    if (!st.totalCount || st.remainingCount > 0) return null;
+    const { data } = await supabase
+      .from('race').select('id, round, date, time, official_name, grand_prix_id, circuit_id, sprint_race_date, year')
+      .gt('year', st.season).order('date', { ascending: true }).limit(1);
+    r = data?.[0];
+    if (!r) return null;
+    nextSeason = true;
+  }
 
   const gp = await gpInfo(r.grand_prix_id);
 
@@ -466,6 +501,8 @@ export async function getNextRace() {
     country_id:    gp.country_id || null,
     city,
     has_sprint:    !!r.sprint_race_date,
+    year:          r.year,
+    nextSeason,
   };
 }
 

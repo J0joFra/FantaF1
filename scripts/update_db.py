@@ -272,11 +272,24 @@ unknown_ids = missing_ids - set(all_drivers_in_dump.keys())
 # aggiornava solo race_data, con gli id nuovi, lasciando il calendario
 # vecchio: ogni risultato finiva sulla gara dopo. Ora il calendario della
 # stagione si allinea al dump prima di scrivere i risultati.
-db_races = {r["id"]: r for r in get_json(f"/race?year=eq.{YEAR}&select=id,round,grand_prix_id,date")}
-stale_race_ids = sorted(set(db_races) - race_set)
-changed_races = [rid for rid in race_ids
-                 if rid not in db_races
-                 or any(db_races[rid].get(k) != race_rows[rid].get(k) for k in ("round", "grand_prix_id", "date"))]
+def plan_calendar(year):
+    ids = sorted(rid for rid, y in race_year.items() if y == year)
+    db = {r["id"]: r for r in get_json(f"/race?year=eq.{year}&select=id,round,grand_prix_id,date")}
+    stale = sorted(set(db) - set(ids))
+    changed = [rid for rid in ids
+               if rid not in db
+               or any(db[rid].get(k) != race_rows[rid].get(k) for k in ("round", "grand_prix_id", "date"))]
+    return {"ids": ids, "db": db, "stale": stale, "changed": changed}
+
+# La stagione in corso e, se F1DB l'ha già pubblicato, il calendario della
+# prossima: serve all'app per il conto alla rovescia alla prima gara quando la
+# stagione è finita. Le gare della prossima stagione non hanno ancora dati.
+calendars = {YEAR: plan_calendar(YEAR)}
+if any(y == YEAR + 1 for y in race_year.values()):
+    calendars[YEAR + 1] = plan_calendar(YEAR + 1)
+db_races = calendars[YEAR]["db"]
+stale_race_ids = calendars[YEAR]["stale"]
+changed_races = calendars[YEAR]["changed"]
 
 leader = sds[0] if sds else None
 leader_txt = f"{leader.get('driver_id')} ({leader.get('points')} pt)" if leader else "n/d"
@@ -284,10 +297,11 @@ span = f"{race_ids[0]}..{race_ids[-1]}" if race_ids else "-"
 
 print(f"\nStagione rilevata: {YEAR}")
 print(f"  gare (race_id)             : {len(race_ids)}  [{span}]")
-print(f"  calendario: gare da togliere: {stale_race_ids or '-'}")
-changed_txt = ", ".join(f"{rid}=R{race_rows[rid].get('round')} {race_rows[rid].get('grand_prix_id')}"
-                        for rid in changed_races)
-print(f"  calendario: gare cambiate   : {len(changed_races)}" + (f"  ({changed_txt})" if changed_txt else ""))
+for y, cal in calendars.items():
+    changed_txt = ", ".join(f"{rid}=R{race_rows[rid].get('round')} {race_rows[rid].get('grand_prix_id')}"
+                            for rid in cal["changed"])
+    print(f"  calendario {y}: gare da togliere: {cal['stale'] or '-'}")
+    print(f"  calendario {y}: gare cambiate   : {len(cal['changed'])}" + (f"  ({changed_txt})" if changed_txt else ""))
 print(f"  season_driver_standing     : {len(sds)}")
 print(f"  season_constructor_standing: {len(scs)}")
 print(f"  race_data                  : {len(rdata)}")
@@ -321,26 +335,29 @@ if new_drivers:
 else:
     print("[OK] driver: nessun nuovo pilota da aggiungere")
 
-# 0b. Calendario della stagione (prima di race_data, che lo referenzia)
-if stale_race_ids:
-    ids = ",".join(str(x) for x in stale_race_ids)
-    for t in ("race_data", "race_driver_standing", "race_constructor_standing"):
-        delete(t, f"race_id=in.({ids})")
-    delete("race", f"id=in.({ids})")
-    print(f"[OK] race: tolte {len(stale_race_ids)} gare non più nel calendario ({ids})")
-if changed_races:
-    # (year, round) è unico: prima si spostano i round esistenti fuori dalla
-    # strada, poi si scrive il calendario nuovo. Senza, spostare Miami dal
-    # round 6 al 4 urta contro il round 4 vecchio ancora presente.
-    for rid in race_ids:
-        if rid in db_races:
-            patch("race", f"id=eq.{rid}", {"round": 1000 + rid})
-    race_cols = set((get_json("/race?select=*&limit=1") or [{}])[0].keys())
-    rows = [{k: v for k, v in race_rows[rid].items() if not race_cols or k in race_cols} for rid in race_ids]
-    upsert("race", rows)
-    print(f"[OK] race: calendario {YEAR} allineato ({len(rows)} gare)")
-else:
-    print(f"[OK] race: calendario {YEAR} già allineato")
+# 0b. Calendari (prima di race_data, che li referenzia)
+race_cols = None
+for y, cal in calendars.items():
+    if cal["stale"]:
+        ids = ",".join(str(x) for x in cal["stale"])
+        for t in ("race_data", "race_driver_standing", "race_constructor_standing"):
+            delete(t, f"race_id=in.({ids})")
+        delete("race", f"id=in.({ids})")
+        print(f"[OK] race {y}: tolte {len(cal['stale'])} gare non più nel calendario ({ids})")
+    if cal["changed"]:
+        # (year, round) è unico: prima si spostano i round esistenti fuori dalla
+        # strada, poi si scrive il calendario nuovo. Senza, spostare Miami dal
+        # round 6 al 4 urta contro il round 4 vecchio ancora presente.
+        for rid in cal["ids"]:
+            if rid in cal["db"]:
+                patch("race", f"id=eq.{rid}", {"round": 1000 + rid})
+        if race_cols is None:
+            race_cols = set((get_json("/race?select=*&limit=1") or [{}])[0].keys())
+        rows = [{k: v for k, v in race_rows[rid].items() if not race_cols or k in race_cols} for rid in cal["ids"]]
+        upsert("race", rows)
+        print(f"[OK] race: calendario {y} allineato ({len(rows)} gare)")
+    else:
+        print(f"[OK] race: calendario {y} già allineato")
 
 # 1. Classifiche piloti
 delete("season_driver_standing", f"year=eq.{YEAR}")
