@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Trophy, Crown, Medal, Flag, Timer, ChevronDown } from "lucide-react";
 import GpCountdown from "@/components/GpCountdown";
 import { useI18n } from "@/lib/i18n";
+import { retireReason } from "@/lib/retireReasons";
 import { getTeamColor } from "@/lib/f1Utils";
 import { flagUrl, raceFlagUrl } from "@/lib/flagUtils";
 import {
@@ -41,7 +42,7 @@ function resultStyle(res) {
 const STATUS_KEY = { DNF: "res_dnf", DNS: "res_dns", DSQ: "res_dsq", NC: "res_nc", DNQ: "res_dnq", DNPQ: "res_dnq", EX: "res_dsq" };
 
 // Tutti i piazzamenti della stagione di un pilota, gara per gara.
-function DriverResults({ driverId, season, t }) {
+function DriverResults({ driverId, season, t, lang }) {
   const { data: rows, isLoading } = useQuery({
     queryKey: ["driverSeasonResults", driverId, season],
     queryFn: () => getDriverSeasonResults(driverId, season),
@@ -70,7 +71,7 @@ function DriverResults({ driverId, season, t }) {
                 : <span className="text-[10px]">🏁</span>}
               <span className="text-[10px] truncate flex-1 min-w-0">{r.name}</span>
               <span className={`text-[11px] font-heading font-black shrink-0 ${sty.fg}`}
-                    title={res?.reason || undefined}>
+                    title={res?.reason ? retireReason(res.reason, lang) : undefined}>
                 {label}
               </span>
             </div>
@@ -82,7 +83,7 @@ function DriverResults({ driverId, season, t }) {
         <div className="mt-2 space-y-0.5">
           {ran.filter(r => r.result.reason).map(r => (
             <p key={r.raceId} className="text-[10px] text-muted-foreground">
-              <span className="font-semibold">R{r.round} {r.name}</span> · {r.result.status ? t(STATUS_KEY[r.result.status] || "res_dnf") : `P${r.result.pos}`}: {r.result.reason}
+              <span className="font-semibold">R{r.round} {r.name}</span> · {r.result.status ? t(STATUS_KEY[r.result.status] || "res_dnf") : `P${r.result.pos}`}: {retireReason(r.result.reason, lang)}
             </p>
           ))}
         </div>
@@ -104,7 +105,7 @@ function Stat({ value, label }) {
 }
 
 export default function SeasonChampions({ season }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(null);       // pilota con i piazzamenti aperti
   const [showAll, setShowAll] = useState(false);
   // Dal podio: apre i piazzamenti e scende alla riga del pilota in classifica.
@@ -254,7 +255,7 @@ export default function SeasonChampions({ season }) {
                   <span className="font-heading font-black text-sm w-10 text-right">{Math.round(d.points)}</span>
                   <ChevronDown className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
                 </button>
-                {isOpen && <DriverResults driverId={d.id} season={season} t={t} />}
+                {isOpen && <DriverResults driverId={d.id} season={season} t={t} lang={lang} />}
               </div>
             );
           })}
