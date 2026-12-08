@@ -328,7 +328,8 @@ function SeasonWrapCard({ season, champion, runnerUp, constructor, opener, t }) 
   const gap = runnerUp ? Math.round(champion.points - runnerUp.points) : null;
   const nextYear = opener?.year ?? (season ? season + 1 : null);
   const openerFlag = opener
-    ? raceFlagUrl({ country_id: opener.country_id, official_name: opener.official_name, name: opener.name }, "h80")
+    ? (opener.flag_iso ? flagUrl(opener.flag_iso, "h80")
+       : raceFlagUrl({ country_id: opener.country_id, official_name: opener.official_name, name: opener.name }, "h80"))
     : null;
   return (
     <div className="dark-card overflow-hidden">
@@ -357,6 +358,10 @@ function SeasonWrapCard({ season, champion, runnerUp, constructor, opener, t }) 
           </p>
         )}
       </div>
+      <Link to="/calculator"
+        className="mx-4 mb-3 flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-body font-semibold bg-white/10 border border-white/15 active:scale-[0.99] transition-transform">
+        <Trophy className="w-3.5 h-3.5" style={{ color: "#f5c542" }} /> {t("champ_seeAll")} <ChevronRight className="w-3.5 h-3.5 opacity-70" />
+      </Link>
       <div className="border-t border-white/10 px-4 py-3 bg-white/5">
         {opener ? (
           <div className="flex items-center gap-3">
@@ -368,7 +373,9 @@ function SeasonWrapCard({ season, champion, runnerUp, constructor, opener, t }) 
                 {t("champ_nextSeason", { year: nextYear })}
               </p>
               <GpCountdown targetDate={opener.startIso} compact />
-              <p className="text-[9px] font-body uppercase tracking-widest opacity-60">{t("champ_toFirstRace")}</p>
+              <p className="text-[9px] font-body uppercase tracking-widest opacity-60 truncate">
+                {t("champ_toFirstRace")} · {opener.city || opener.name}
+              </p>
             </div>
           </div>
         ) : (
@@ -687,7 +694,7 @@ export default function Home() {
         </div>
 
         {/* ── SCENARIO ATTUALE ── */}
-        {config && (
+        {config && !seasonOver && (
           <div className="app-card px-4 py-4">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-heading font-black text-base uppercase tracking-wide flex items-center gap-1.5">

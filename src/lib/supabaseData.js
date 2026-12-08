@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { CALENDAR_2027 } from '@/config/calendar2027';
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 function throwIfError(error, context) {
@@ -480,7 +481,18 @@ export async function getNextRace() {
       .from('race').select('id, round, date, time, official_name, grand_prix_id, circuit_id, sprint_race_date, year')
       .gt('year', st.season).order('date', { ascending: true }).limit(1);
     r = data?.[0];
-    if (!r) return null;
+    if (!r) {
+      // Il calendario nuovo non è ancora nel database: si usa quello scritto
+      // nell'app (src/config/calendar2027.js), solo per il conto alla rovescia.
+      const now = Date.now();
+      const next = CALENDAR_2027.find(g => Date.parse(g.startIso) > now);
+      if (!next) return null;
+      return {
+        id: null, name: next.name, official_name: next.name, startIso: next.startIso,
+        country_id: null, flag_iso: next.iso, city: next.city, has_sprint: false,
+        year: Number(next.startIso.slice(0, 4)), round: next.round, nextSeason: true,
+      };
+    }
     nextSeason = true;
   }
 
