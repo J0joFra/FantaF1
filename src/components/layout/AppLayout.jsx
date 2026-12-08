@@ -1,5 +1,5 @@
 import { Outlet, useLocation, Link } from "react-router-dom";
-import { BarChart2, Calculator, GitCompare, Shield, Newspaper, RefreshCw, Loader2 } from "lucide-react";
+import { BarChart2, Calculator, GitCompare, Shield, Newspaper, RefreshCw, Loader2, Trophy } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Suspense } from "react";
 import { Capacitor } from "@capacitor/core";
@@ -8,6 +8,8 @@ import { useAndroidBack } from "@/lib/useAndroidBack";
 import { hapticSelect, hapticTap } from "@/lib/native";
 import { syncDailyReminder } from "@/lib/dailyReminder";
 import { queryClientInstance } from "@/lib/query-client";
+import { useQuery } from "@tanstack/react-query";
+import { getSeasonConfig } from "@/lib/supabaseData";
 import OfflineBanner from "@/components/OfflineBanner";
 import { useEffect, useRef, useState } from "react";
 
@@ -28,6 +30,14 @@ export default function AppLayout() {
   // Riallinea le notifiche del «Pilota del giorno» a ogni apertura (e al
   // cambio lingua, perché il testo è già scritto dentro la notifica).
   useEffect(() => { syncDailyReminder(t); }, [lang]);
+
+  // A stagione finita la scheda Scenari diventa la pagina dei campioni: anche
+  // la voce in basso lo dice. Stessa query della Panoramica, già in cache.
+  const { data: seasonCfg } = useQuery({
+    queryKey: ["seasonConfig"], queryFn: getSeasonConfig, staleTime: 10 * 60 * 1000,
+  });
+  const seasonOver = !!seasonCfg && seasonCfg.total_races > 0
+    && seasonCfg.races_completed > 0 && seasonCfg.races_remaining === 0;
 
   // Il gesto indietro riporta alla Panoramica invece di chiudere l'app.
   useAndroidBack();
@@ -143,7 +153,10 @@ export default function AppLayout() {
                       bg-white border-t border-border safe-bottom ${kbOpen ? "hidden" : ""}`}
            style={{ boxShadow: "0 -1px 0 rgba(0,0,0,0.06), 0 -4px 16px rgba(0,0,0,0.06)" }}>
         <div className="grid grid-cols-5 h-16">
-          {tabs.map(({ path, key, icon: Icon }) => {
+          {tabs.map(({ path, key: tabKey, icon: TabIcon }) => {
+            const champs = seasonOver && path === "/calculator";
+            const key = champs ? "nav_champions" : tabKey;
+            const Icon = champs ? Trophy : TabIcon;
             const active = pathname === path;
             return (
               <Link key={path} to={path} onClick={() => { if (!active) hapticSelect(); }}

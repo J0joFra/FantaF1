@@ -10,6 +10,7 @@ import {
 import { getDriverStandings, getDriverSeasonStats, getUpcomingRaces, getSeasonRaceStatus } from "../lib/supabaseData";
 import { getDriverColor } from "../lib/f1Utils";
 import PageHeader from "@/components/PageHeader";
+import SeasonChampions from "@/components/SeasonChampions";
 import PageSkeleton from "@/components/PageSkeleton";
 import { useI18n } from "@/lib/i18n";
 import { useBannerSpace } from "@/lib/useBannerSpace";
@@ -731,6 +732,8 @@ export default function ScenariosPage() {
   const [racesLeft, setRacesLeft] = useState(0);
   const [sprintsLeft, setSprintsLeft] = useState(0);
   const [seasonYear, setSeasonYear] = useState<number>(new Date().getFullYear());
+  // Tutte le gare della stagione corse: non c'è più niente da calcolare.
+  const [seasonOver, setSeasonOver] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showInfo, setShowInfo] = useState(false);
@@ -773,6 +776,7 @@ export default function ScenariosPage() {
         setRacesLeft(season.remainingCount);
         setSprintsLeft(season.remainingSprints);
         setSeasonYear(season.season);
+        setSeasonOver(season.totalCount > 0 && season.completedCount > 0 && season.remainingCount === 0);
         
         if (processedDrivers.length > 0) {
           // Default: il 2° in classifica (l'inseguitore) — così lo scenario è
@@ -868,6 +872,19 @@ export default function ScenariosPage() {
       </div>
     );
   }
+  // A campionato finito la pagina diventa quella dei campioni: niente rivali,
+  // niente mosaico, niente punti ancora in palio.
+  if (seasonOver) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-gray-100 to-gray-200 pb-24">
+        <PageHeader icon={Trophy} title={t("champ_pageTitle", { year: seasonYear })} />
+        <div className="max-w-md mx-auto px-4 py-5">
+          <SeasonChampions season={seasonYear} />
+        </div>
+      </div>
+    );
+  }
+
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-100 to-gray-200 pb-24">
