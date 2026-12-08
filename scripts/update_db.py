@@ -10,7 +10,7 @@ La stagione viene rilevata AUTOMATICAMENTE (= ultimo anno presente nel dump).
 Per forzarla:  --year=2026
 
 Aggiorna solo (basso rischio, non tocca struttura/RLS/storico):
-  - driver                        (SOLO i piloti nuovi, non presenti nel DB — upsert)
+  - driver, constructor           (piloti e scuderie della stagione: nuovi e totali di carriera — upsert)
   - season_driver_standing        (classifica piloti della stagione)
   - season_constructor_standing   (classifica costruttori della stagione)
   - race                          (calendario della stagione: date, round, circuiti; via le gare tolte)
@@ -144,6 +144,7 @@ def first_int_after_values(line):
 print(f"Lettura dump: {DUMP}")
 race_year, race_rows, sds, scs, bad = {}, {}, [], [], 0
 all_drivers_in_dump = {}   # id → row completa
+all_constructors_in_dump = {}   # id → row completa
 
 with open(DUMP, encoding="utf-8") as fh:
     for line in fh:
@@ -152,6 +153,11 @@ with open(DUMP, encoding="utf-8") as fh:
             if p and p[1].get("id"):
                 bad += (p[2] != p[3])
                 all_drivers_in_dump[p[1]["id"]] = p[1]
+        elif line.startswith('INSERT INTO "constructor" ('):
+            p = parse_insert(line)
+            if p and p[1].get("id"):
+                bad += (p[2] != p[3])
+                all_constructors_in_dump[p[1]["id"]] = p[1]
         elif line.startswith('INSERT INTO "race" ('):
             p = parse_insert(line)
             if p and p[1].get("id") is not None and p[1].get("year") is not None:
@@ -181,6 +187,7 @@ race_set = set(race_ids)
 # ── Pass 2: race_data delle gare della stagione ───────────────────────────────
 rdata = []
 drivers_needed = set()   # driver_id referenziati in race_data della stagione
+constructors_needed = set()
 
 with open(DUMP, encoding="utf-8") as fh:
     for line in fh:
@@ -193,6 +200,8 @@ with open(DUMP, encoding="utf-8") as fh:
                     rdata.append(p[1])
                     if p[1].get("driver_id"):
                         drivers_needed.add(p[1]["driver_id"])
+                    if p[1].get("constructor_id"):
+                        constructors_needed.add(p[1]["constructor_id"])
 
 # ── Recupera driver già presenti in Supabase ──────────────────────────────────
 BASE = URL.rstrip("/") + "/rest/v1"
@@ -305,6 +314,7 @@ for y, cal in calendars.items():
 print(f"  season_driver_standing     : {len(sds)}")
 print(f"  season_constructor_standing: {len(scs)}")
 print(f"  race_data                  : {len(rdata)}")
+print(f"  driver da aggiornare       : {len((drivers_needed | {r.get('driver_id') for r in sds}) & set(all_drivers_in_dump))}")
 print(f"  driver nuovi da aggiungere : {len(new_drivers)}", end="")
 if new_drivers:
     names = ", ".join(d.get("id", "?") for d in new_drivers)
@@ -328,12 +338,27 @@ if unknown_ids:
 # ── Scrittura su Supabase ─────────────────────────────────────────────────────
 print("\n=== APPLY ===")
 
-# 0. Upsert driver nuovi (prima di race_data per rispettare la FK)
-if new_drivers:
-    upsert("driver", new_drivers)
-    print(f"[OK] driver nuovi (upsert): {len(new_drivers)}")
-else:
-    print("[OK] driver: nessun nuovo pilota da aggiungere")
+# 0. Piloti e scuderie della stagione: i nuovi si aggiungono, quelli già
+#    presenti si aggiornano. Prima si aggiungevano solo i nuovi, e i totali di
+#    carriera (vittorie, titoli, podi…) restavano fermi al primo caricamento:
+#    a fine 2026 il campione del mondo risultava con 3 vittorie e 0 titoli.
+#    Si scrivono solo le colonne che le tabelle di Supabase hanno.
+def table_cols(table):
+    return set((get_json(f"/{table}?select=*&limit=1") or [{}])[0].keys())
+
+def only_cols(rows, cols):
+    return [{k: v for k, v in r.items() if not cols or k in cols} for r in rows]
+
+season_drivers = sorted((drivers_needed | {r.get("driver_id") for r in sds}) & set(all_drivers_in_dump))
+if season_drivers:
+    upsert("driver", only_cols([all_drivers_in_dump[d] for d in season_drivers], table_cols("driver")))
+print(f"[OK] driver (upsert, totali di carriera): {len(season_drivers)}"
+      + (f", di cui nuovi: {len(new_drivers)}" if new_drivers else ""))
+
+season_constructors = sorted((constructors_needed | {r.get("constructor_id") for r in scs}) & set(all_constructors_in_dump))
+if season_constructors:
+    upsert("constructor", only_cols([all_constructors_in_dump[c] for c in season_constructors], table_cols("constructor")))
+print(f"[OK] constructor (upsert, totali): {len(season_constructors)}")
 
 # 0b. Calendari (prima di race_data, che li referenzia)
 race_cols = None
