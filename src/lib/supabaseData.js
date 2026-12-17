@@ -943,3 +943,28 @@ export async function getDriverSeasonResults(driverId, season) {
     };
   });
 }
+
+// ─── ARTICOLI DI FORMULA ROSSA ───────────────────────────────────────────────
+// Scritti dal bot di formula-rossa.it, che li copia nella tabella `news`
+// (restano 30 giorni). L'elenco non scarica i testi: il corpo arriva solo
+// quando si apre un articolo.
+export async function getFormulaRossaArticles(limit = 20) {
+  const { data, error } = await supabase
+    .from('news')
+    .select('slug, title, excerpt, tags, published_at, type, cover_image')
+    .order('published_at', { ascending: false })
+    .limit(limit);
+  throwIfError(error, 'Formula Rossa articles');
+  return data || [];
+}
+
+export async function getFormulaRossaArticle(slug) {
+  if (!slug) return null;
+  const { data, error } = await supabase
+    .from('news')
+    .select('slug, title, excerpt, html_content, tags, author, published_at, type, cover_image')
+    .eq('slug', slug)
+    .limit(1);
+  throwIfError(error, 'Formula Rossa article');
+  return data?.[0] || null;
+}
