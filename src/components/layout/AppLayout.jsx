@@ -152,7 +152,7 @@ export default function AppLayout() {
       <nav className={`fixed bottom-0 left-1/2 -translate-x-1/2 app-column z-50
                       bg-white border-t border-border safe-bottom ${kbOpen ? "hidden" : ""}`}
            style={{ boxShadow: "0 -1px 0 rgba(0,0,0,0.06), 0 -4px 16px rgba(0,0,0,0.06)" }}>
-        <div className="grid grid-cols-5 h-16">
+        <div className="grid grid-cols-5 h-[68px]">
           {tabs.map(({ path, key: tabKey, icon: TabIcon }) => {
             const champs = seasonOver && path === "/calculator";
             const key = champs ? "nav_champions" : tabKey;
@@ -162,11 +162,11 @@ export default function AppLayout() {
               <Link key={path} to={path} onClick={() => { if (!active) hapticSelect(); }}
                 className={`relative flex flex-col items-center justify-center gap-0.5 transition-colors
                   ${active ? "text-primary" : "text-muted-foreground"}`}>
-                {active && (
-                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-primary" />
-                )}
-                <Icon style={{ width: 20, height: 20 }}
-                      strokeWidth={active ? 2.2 : 1.8} />
+                <span className={`w-14 h-7 rounded-full flex items-center justify-center transition-colors
+                  ${active ? "bg-primary/15" : ""}`}>
+                  <Icon style={{ width: 20, height: 20 }}
+                        strokeWidth={active ? 2.2 : 1.8} />
+                </span>
                 <span className={`text-[10px] font-body font-semibold mt-0.5
                   ${active ? "text-primary" : "text-muted-foreground/70"}`}
                       style={{ fontFamily: "var(--font-body)" }}>

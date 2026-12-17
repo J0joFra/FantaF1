@@ -15,7 +15,9 @@ export async function initNativeChrome() {
   if (!isNative()) return;
   try {
     await StatusBar.setOverlaysWebView({ overlay: false });
-    await StatusBar.setBackgroundColor({ color: "#E8002D" });
+    // Il tema è già applicato a <html> (index.html, prima del render).
+    const dark = document.documentElement.classList.contains("dark");
+    await StatusBar.setBackgroundColor({ color: dark ? "#0e1f2e" : "#E8002D" });
     await StatusBar.setStyle({ style: Style.Dark }); // light icons on the red bar
   } catch { /* status bar not available (e.g. iOS web) — ignore */ }
 }
@@ -43,4 +45,14 @@ export function hapticSuccess() {
 export function hapticError() {
   if (!isNative()) return;
   try { Haptics.notification({ type: NotificationType.Warning }); } catch { /* ignore */ }
+}
+
+// Barra di stato dello stesso colore dell'intestazione: blu notte nel tema
+// scuro (stile Campanile), rossa nel chiaro.
+export async function setNativeChromeTheme(dark) {
+  if (!isNative()) return;
+  try {
+    await StatusBar.setBackgroundColor({ color: dark ? "#0e1f2e" : "#E8002D" });
+    await StatusBar.setStyle({ style: Style.Dark });
+  } catch { /* ignore */ }
 }

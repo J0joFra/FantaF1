@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { setNativeChromeTheme } from "@/lib/native";
 
 function getInitial() {
   if (typeof window === "undefined") return false;
   try {
     const saved = localStorage.getItem("theme");
     if (saved) return saved === "dark";
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return true; // scuro di default (stile Campanile); il chiaro resta a un tocco
   } catch {
     return false;
   }
@@ -19,6 +20,7 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
+    setNativeChromeTheme(dark);
     try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* ignore */ }
   }, [dark]);
 
