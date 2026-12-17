@@ -221,3 +221,25 @@
   background: linear-gradient(135deg, hsl(350 45% 20%), hsl(197 66% 21%) 70%);
   box-shadow: 0 6px 22px rgba(0,0,0,0.5), inset 0 0 0 1px hsl(196 24% 46% / 0.3);
 }
+
+/* ─── Articoli Formula Rossa nel lettore dell'app ───────────────────────────
+   L'HTML arriva dal bot senza classi: le regole stanno qui, sui token, così
+   funzionano in tema chiaro e scuro. */
+.article-body { font-size: 1rem; line-height: 1.7; color: hsl(var(--foreground) / 0.85); }
+.article-body > * + * { margin-top: 1.1em; }
+.article-body h2 {
+  font-family: var(--font-heading); font-size: 1.25rem; font-weight: 900; text-transform: uppercase;
+  letter-spacing: .01em; color: hsl(var(--foreground)); margin-top: 1.8em; padding-top: .9em;
+  border-top: 1px solid hsl(var(--border));
+}
+.article-body h3 { font-family: var(--font-heading); font-size: 1.05rem; font-weight: 800; text-transform: uppercase; color: hsl(var(--foreground)); margin-top: 1.5em; }
+.article-body strong, .article-body em { color: hsl(var(--foreground)); }
+.article-body a { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 3px; }
+.article-body ul, .article-body ol { padding-left: 1.3em; }
+.article-body ul { list-style: disc; }
+.article-body ol { list-style: decimal; }
+.article-body li { margin-top: .4em; }
+.article-body blockquote { border-left: 3px solid hsl(var(--primary)); padding: .2em 0 .2em 1em; color: hsl(var(--foreground)); font-style: italic; }
+.article-body img { max-width: 100%; height: auto; border-radius: .75rem; }
+.article-body table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.article-body th, .article-body td { border-bottom: 1px solid hsl(var(--border)); padding: .4em .5em; text-align: left; }

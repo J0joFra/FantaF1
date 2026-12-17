@@ -5,6 +5,7 @@ import PageHeader from "@/components/PageHeader";
 import TutorialSection from "@/components/TutorialSection";
 import { supabase } from "@/lib/supabase";
 import { useI18n } from "@/lib/i18n";
+import FormulaRossaArticles from "@/components/FormulaRossaArticles";
 
 const DATE_LOCALE = { it: "it-IT", fr: "fr-FR", es: "es-ES", de: "de-DE", en: "en-GB" };
 
@@ -175,6 +176,9 @@ export default function News() {
       </div>
 
       <div className="px-4 space-y-3">
+
+        {/* Articoli della redazione Formula Rossa: si leggono nell'app */}
+        <FormulaRossaArticles />
 
         {isLoading && [...Array(3)].map((_, i) => <SkeletonCard key={i} />)}
 
