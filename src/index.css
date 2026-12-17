@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Formula1:wght@400;700;900&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Barlow+Condensed:wght@700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -7,7 +7,7 @@
 
 @layer base {
   :root {
-    --font-heading: 'Barlow Condensed', sans-serif;
+    --font-heading: 'Fredoka', 'Barlow Condensed', sans-serif;
     --font-body:    'DM Sans', sans-serif;
     --font-mono:    'JetBrains Mono', monospace;
 
@@ -48,32 +48,38 @@
     --radius: 1.25rem;
   }
 
-  /* ─── DARK THEME — palette #01161E / #124559 / #598392 / #AEC3B0 / #EFF6E0 ── */
+  /* ─── DARK THEME — stile Campanile con i colori di GridUp ───────────────
+     Blu notte a strati (pagina < card < superfici rialzate), testo quasi
+     bianco, il rosso GridUp al posto dell'arancio di Campanile per le azioni,
+     l'oro per i risultati. È il tema di default. */
   .dark {
-    --background:           197 93% 6%;    /* #01161E */
-    --foreground:           83 55% 92%;    /* #EFF6E0 */
+    --background:           207 53% 12%;   /* #0e1f2e */
+    --foreground:           205 33% 96%;   /* #f2f6f9 */
 
-    --card:                 197 66% 21%;   /* #124559 */
-    --card-foreground:      83 55% 92%;
+    --card:                 208 49% 17%;   /* #162c40 */
+    --card-foreground:      205 33% 96%;
 
-    --popover:              197 66% 21%;
-    --popover-foreground:   83 55% 92%;
+    --popover:              208 47% 22%;   /* #1e3a53 */
+    --popover-foreground:   205 33% 96%;
 
-    --secondary:            196 24% 46%;   /* #598392 */
-    --secondary-foreground: 83 55% 92%;
+    --secondary:            210 45% 29%;   /* #28496a */
+    --secondary-foreground: 205 33% 96%;
 
-    --muted:                197 50% 14%;   /* tra background e card */
-    --muted-foreground:     126 15% 72%;   /* #AEC3B0 */
+    --muted:                208 47% 22%;   /* #1e3a53 */
+    --muted-foreground:     206 26% 73%;   /* #a7bccd */
 
-    --accent:               3 96% 56%;
+    --accent:               348 100% 45%;
     --accent-foreground:    0 0% 100%;
 
-    --border:               197 55% 16%;   /* #124559 scurito */
-    --input:                197 55% 16%;
+    --border:               209 41% 28%;   /* #2b4a66 */
+    --input:                210 45% 29%;
 
-    --dark-card:            197 66% 21%;   /* #124559 */
-    --dark-card-fg:         83 55% 92%;
+    --dark-card:            208 47% 22%;   /* #1e3a53 */
+    --dark-card-fg:         205 33% 96%;
+
+    --gold:                 42 100% 65%;   /* #ffc84a */
   }
+
 }
 
 @layer base {
@@ -166,55 +172,51 @@
 /* Palette: #01161E #124559 #598392 #AEC3B0 #EFF6E0                              */
 
 /* superfici — bg(#01161E) < card(#124559) < elevated(#598392) */
-.dark .bg-white        { background-color: hsl(197 66% 21%); }   /* #124559 */
-.dark .bg-white\/80    { background-color: hsl(197 66% 21% / 0.85); }
-.dark .bg-white\/90    { background-color: hsl(197 66% 21% / 0.92); }
-.dark .bg-gray-50      { background-color: hsl(197 55% 14%); }   /* tra bg e card */
-.dark .bg-gray-100     { background-color: hsl(197 60% 17%); }   /* verso card */
+.dark .bg-white        { background-color: hsl(var(--card)); }
+.dark .bg-white\/80    { background-color: hsl(var(--card) / 0.85); }
+.dark .bg-white\/90    { background-color: hsl(var(--card) / 0.92); }
+.dark .bg-gray-50      { background-color: hsl(208 47% 20%); }
+.dark .bg-gray-100     { background-color: hsl(var(--muted)); }
 .dark .bg-gray-200,
-.dark .bg-gray-200\/70 { background-color: hsl(196 35% 28%); }   /* mid-tone */
+.dark .bg-gray-200\/70 { background-color: hsl(var(--secondary)); }
 
-/* tinte chiare (card statistiche / modali) — mixate con la palette teal */
-.dark .bg-emerald-50 { background-color: hsl(160 30% 12%); }
-.dark .bg-lime-50    { background-color: hsl(83 30% 12%); }
-.dark .bg-blue-50    { background-color: hsl(197 50% 14%); }
-.dark .bg-amber-50   { background-color: hsl(40 28% 12%); }
-.dark .bg-rose-50    { background-color: hsl(345 28% 13%); }
-.dark .bg-red-50     { background-color: hsl(0 28% 13%); }
+/* tinte chiare (card statistiche / modali) sul blu notte */
+.dark .bg-emerald-50 { background-color: hsl(150 44% 20%); }
+.dark .bg-lime-50    { background-color: hsl(83 30% 18%); }
+.dark .bg-blue-50    { background-color: hsl(208 47% 22%); }
+.dark .bg-amber-50   { background-color: hsl(42 30% 20%); }
+.dark .bg-rose-50    { background-color: hsl(350 35% 21%); }
+.dark .bg-red-50     { background-color: hsl(356 36% 21%); }
+.dark .bg-amber-100  { background-color: hsl(42 45% 22%); }
+.dark .text-amber-700 { color: hsl(var(--gold)); }
 
-/* testo — scala dal foreground (#EFF6E0) al muted (#AEC3B0) */
-.dark .text-gray-900 { color: hsl(83 55% 92%); }   /* #EFF6E0 */
-.dark .text-gray-800 { color: hsl(83 35% 85%); }
-.dark .text-gray-700 { color: hsl(100 20% 78%); }
-.dark .text-gray-600 { color: hsl(126 18% 74%); }
-.dark .text-gray-500 { color: hsl(126 15% 72%); }  /* #AEC3B0 */
-.dark .text-gray-400 { color: hsl(196 22% 58%); }
-.dark .text-gray-300 { color: hsl(196 24% 46%); }  /* #598392 */
-.dark .text-gray-200 { color: hsl(197 40% 36%); }
+/* testi */
+.dark .text-gray-900 { color: hsl(var(--foreground)); }
+.dark .text-gray-800 { color: hsl(205 30% 90%); }
+.dark .text-gray-700 { color: hsl(205 26% 84%); }
+.dark .text-gray-600 { color: hsl(206 26% 76%); }
+.dark .text-gray-500 { color: hsl(var(--muted-foreground)); }
+.dark .text-gray-400 { color: hsl(208 18% 53%); }   /* #6f8aa1 */
+.dark .text-gray-300 { color: hsl(208 22% 42%); }
+.dark .text-gray-200 { color: hsl(208 28% 34%); }
 
 /* bordi */
-.dark .border-gray-100 { border-color: hsl(197 55% 14%); }
-.dark .border-gray-200 { border-color: hsl(197 55% 18%); }
+.dark .border-gray-100 { border-color: hsl(var(--border)); }
+.dark .border-gray-200 { border-color: hsl(var(--border)); }
+.dark .divide-gray-100 > * + * { border-color: hsl(var(--border)); }
 
-/* hover su superfici chiare */
-.dark .hover\:bg-gray-50:hover  { background-color: hsl(197 55% 14%); }
-.dark .hover\:bg-gray-200:hover { background-color: hsl(196 35% 28%); }
+/* hover */
+.dark .hover\:bg-gray-50:hover  { background-color: hsl(var(--muted)); }
+.dark .hover\:bg-gray-200:hover { background-color: hsl(var(--secondary)); }
 
-/* gradiente di sfondo pagina: da #124559 a #01161E */
-.dark .from-gray-100 {
-  --tw-gradient-from: hsl(197 66% 21%) var(--tw-gradient-from-position);
-  --tw-gradient-to: hsl(197 66% 21% / 0) var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
-}
-.dark .to-gray-200 {
-  --tw-gradient-to: hsl(197 93% 6%) var(--tw-gradient-to-position);
-}
+/* sfondo delle pagine: un colore pieno, non il gradiente grigio del chiaro */
+.dark .from-gray-100 { --tw-gradient-from: hsl(var(--background)) var(--tw-gradient-from-position); --tw-gradient-to: hsl(var(--background) / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.dark .to-gray-200 { --tw-gradient-to: hsl(var(--background)) var(--tw-gradient-to-position); }
 
-/* bottom nav */
-.dark nav.fixed { background-color: hsl(197 66% 21%); border-color: hsl(197 55% 16%); }
+/* barra in basso */
+.dark nav.fixed { background-color: hsl(var(--card)); border-color: hsl(var(--border)); }
 
-/* card morbida */
-.dark .app-card { box-shadow: 0 1px 2px rgba(0,0,0,0.5), 0 6px 18px rgba(0,0,0,0.4); }
+.dark .app-card { box-shadow: none; border: 1px solid hsl(var(--border)); }
 
 /* card "hero" (punti necessari): gradiente teal con tocco di rosso */
 .dark .dark-card {
@@ -243,3 +245,18 @@
 .article-body img { max-width: 100%; height: auto; border-radius: .75rem; }
 .article-body table { width: 100%; border-collapse: collapse; font-size: .85rem; }
 .article-body th, .article-body td { border-bottom: 1px solid hsl(var(--border)); padding: .4em .5em; text-align: left; }
+
+/* ─── STILE CAMPANILE: intestazione, pulsanti a rilievo, tile del logo ───────
+   In scuro l'intestazione prende il colore della pagina e il logo diventa una
+   piastrella rossa con l'ombra sotto, come in Campanile. In chiaro resta
+   la barra rossa di sempre. */
+.dark .app-header { background: hsl(var(--background)); box-shadow: none; border-bottom: 1px solid hsl(var(--border) / 0.6); }
+.dark .app-header-logo { background: hsl(var(--primary)); border-color: transparent; box-shadow: 0 3px 0 #9e0020; }
+.dark .app-header .bg-white\/15 { background: hsl(var(--muted)); border-color: hsl(var(--border)); }
+
+/* azioni principali «a rilievo» (bordo inferiore più scuro), in entrambi i temi */
+button.bg-primary, a.bg-primary { box-shadow: 0 3px 0 #9e0020; }
+button.bg-primary:active, a.bg-primary:active { box-shadow: 0 1px 0 #9e0020; transform: translateY(2px); }
+
+/* titoli: il Fredoka ha già il suo peso, il «black» lo appesantisce */
+.font-heading.font-black { font-weight: 700; }
